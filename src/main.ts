@@ -71,3 +71,13 @@ toggle.addEventListener("click", () => {
 });
 
 setBpm(metronome.bpm);
+
+// Not in development, where it would interfere with live reloading
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  // Cloudflare caches .js files but not the page, so the page supplies the
+  // version to get past any old copy of the service worker
+  const { version } = document.documentElement.dataset;
+  navigator.serviceWorker
+    .register(`./sw.js?v=${version}`, { updateViaCache: "none" })
+    .catch((error) => console.error("Offline support unavailable:", error));
+}
