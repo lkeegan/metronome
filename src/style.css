@@ -1,9 +1,9 @@
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#faf7f2, #1a1715);
-  --fg: light-dark(#292320, #f3ece4);
-  --muted: light-dark(#6f645c, #a89c92);
-  --line: light-dark(#d8cfc5, #453d37);
+  color-scheme: light;
+  --bg: #d3eafa;
+  --fg: #1b2830;
+  --muted: #465866;
+  --line: #93b4c9;
   --accent: #c2410c;
   --first-beat: #1d4ed8;
   font-family: system-ui, sans-serif;
