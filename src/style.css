@@ -5,6 +5,7 @@
   --muted: light-dark(#6f645c, #a89c92);
   --line: light-dark(#d8cfc5, #453d37);
   --accent: #c2410c;
+  --first-beat: #1d4ed8;
   font-family: system-ui, sans-serif;
   background: var(--bg);
   color: var(--fg);
@@ -36,12 +37,25 @@ h1 {
 }
 
 #pulse {
-  width: 5rem;
+  width: 6rem;
   aspect-ratio: 1;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   background: var(--accent);
+  color: #fff;
+  font-size: 3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   opacity: 0.25;
-  transform: scale(0.7);
+}
+
+#pulse.beat {
+  opacity: 1;
+}
+
+#pulse.first {
+  background: var(--first-beat);
 }
 
 .tempo {
@@ -95,6 +109,21 @@ button {
 #slider {
   width: 100%;
   accent-color: var(--accent);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bar select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
 }
 
 #toggle {

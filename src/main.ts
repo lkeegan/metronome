@@ -1,5 +1,11 @@
 import "./style.css";
-import { clampBpm, MAX_BPM, Metronome, MIN_BPM } from "./metronome";
+import {
+  clampBpm,
+  MAX_BEATS_PER_BAR,
+  MAX_BPM,
+  Metronome,
+  MIN_BPM,
+} from "./metronome";
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -9,6 +15,7 @@ function element<T extends HTMLElement>(id: string): T {
 
 const bpmInput = element<HTMLInputElement>("bpm");
 const slider = element<HTMLInputElement>("slider");
+const beatsPerBar = element<HTMLSelectElement>("beats-per-bar");
 const toggle = element<HTMLButtonElement>("toggle");
 const pulse = element("pulse");
 const metronome = new Metronome();
@@ -18,6 +25,11 @@ for (const input of [bpmInput, slider]) {
   input.max = String(MAX_BPM);
 }
 
+for (let beats = 1; beats <= MAX_BEATS_PER_BAR; beats++) {
+  beatsPerBar.add(new Option(String(beats)));
+}
+beatsPerBar.value = String(metronome.beatsPerBar);
+
 function setBpm(bpm: number): void {
   metronome.bpm = clampBpm(bpm);
   bpmInput.value = slider.value = String(metronome.bpm);
@@ -25,14 +37,14 @@ function setBpm(bpm: number): void {
 
 function animate(): void {
   if (!metronome.running) return;
-  if (metronome.takeBeat()) {
-    pulse.animate(
-      [
-        { transform: "scale(1)", opacity: 1 },
-        { transform: "scale(0.7)", opacity: 0.25 },
-      ],
-      { duration: 180, easing: "ease-out" },
-    );
+  const beat = metronome.takeBeat();
+  if (beat !== undefined) {
+    pulse.className = beat === 1 ? "first beat" : "beat";
+    pulse.textContent = String(beat);
+    pulse.animate([{ transform: "scale(1.2)" }, { transform: "scale(1)" }], {
+      duration: 180,
+      easing: "ease-out",
+    });
   }
   requestAnimationFrame(animate);
 }
@@ -46,9 +58,15 @@ bpmInput.addEventListener("change", () => {
 element("decrease").addEventListener("click", () => setBpm(metronome.bpm - 1));
 element("increase").addEventListener("click", () => setBpm(metronome.bpm + 1));
 
+beatsPerBar.addEventListener("change", () => {
+  metronome.beatsPerBar = Number(beatsPerBar.value);
+});
+
 toggle.addEventListener("click", () => {
   if (metronome.running) {
     metronome.stop();
+    pulse.className = "";
+    pulse.textContent = "";
   } else {
     metronome.start();
     requestAnimationFrame(animate);

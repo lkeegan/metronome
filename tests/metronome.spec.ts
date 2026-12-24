@@ -3,20 +3,30 @@ import { expect, test, type Page } from "@playwright/test";
 declare global {
   interface Window {
     clicks: number[];
+    /** Which sound each click used, numbered in order of first use */
+    sounds: number[];
+    /** Each beat displayed, with its color */
+    beats: { text: string; color: string }[];
   }
 }
 
 const bpm = (page: Page) => page.getByRole("spinbutton", { name: "BPM" });
 const slider = (page: Page) => page.getByRole("slider", { name: "Tempo" });
+const beatsPerBar = (page: Page) =>
+  page.getByRole("combobox", { name: "Beats per bar" });
 const clickCount = (page: Page) => page.evaluate(() => window.clicks.length);
 
 test.beforeEach(async ({ page }) => {
   // Record the audio-clock time of every scheduled click
   await page.addInitScript(() => {
     window.clicks = [];
+    window.sounds = [];
+    const buffers: (AudioBuffer | null)[] = [];
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (when = 0) {
       window.clicks.push(when);
+      if (!buffers.includes(this.buffer)) buffers.push(this.buffer);
+      window.sounds.push(buffers.indexOf(this.buffer));
       start.call(this, when);
     };
   });
@@ -89,4 +99,57 @@ test("stops and restarts", async ({ page }) => {
 
   await page.getByRole("button", { name: "Start" }).click();
   await expect.poll(() => clickCount(page)).toBeGreaterThan(stopped + 2);
+});
+
+test("first beat of each bar has its own sound, color and number", async ({
+  page,
+}) => {
+  await expect(beatsPerBar(page)).toHaveValue("4");
+  await beatsPerBar(page).selectOption("3");
+  await slider(page).fill("300");
+  await page.evaluate(() => {
+    window.beats = [];
+    const pulse = document.getElementById("pulse")!;
+    new MutationObserver(() =>
+      window.beats.push({
+        text: pulse.textContent,
+        color: getComputedStyle(pulse).backgroundColor,
+      }),
+    ).observe(pulse, { childList: true });
+  });
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.beats.length))
+    .toBeGreaterThanOrEqual(7);
+
+  const { sounds, beats } = await page.evaluate(() => ({
+    sounds: window.sounds.slice(0, 7),
+    beats: window.beats.slice(0, 7),
+  }));
+  expect(sounds).toEqual([0, 1, 1, 0, 1, 1, 0]);
+  expect(beats.map(({ text }) => text).join("")).toBe("1231231");
+  const [first, other] = beats.map(({ color }) => color);
+  expect(first).not.toBe(other);
+  expect(beats.map(({ color }) => color)).toEqual(
+    sounds.map((sound) => (sound === 0 ? first : other)),
+  );
+
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.locator("#pulse")).toBeEmpty();
+});
+
+test("beats per bar can be changed while running", async ({ page }) => {
+  await slider(page).fill("300");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect.poll(() => clickCount(page)).toBeGreaterThan(2);
+  await beatsPerBar(page).selectOption("2");
+  await page.evaluate(() => (window.sounds = []));
+  await expect
+    .poll(() => page.evaluate(() => window.sounds.length))
+    .toBeGreaterThanOrEqual(6);
+  const sounds = await page.evaluate(() => window.sounds.slice(0, 6));
+  expect([
+    [0, 1, 0, 1, 0, 1],
+    [1, 0, 1, 0, 1, 0],
+  ]).toContainEqual(sounds);
 });
