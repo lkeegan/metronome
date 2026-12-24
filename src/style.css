@@ -4,8 +4,8 @@
   --fg: #1b2830;
   --muted: #465866;
   --line: #93b4c9;
-  --accent: #c2410c;
-  --first-beat: #1d4ed8;
+  --accent: #1e3a5f;
+  --first-beat: #c2410c;
   font-family: system-ui, sans-serif;
   background: var(--bg);
   color: var(--fg);
