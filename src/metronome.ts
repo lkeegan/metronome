@@ -16,12 +16,21 @@ function createClick(context: AudioContext): AudioBuffer {
   const rate = context.sampleRate;
   const buffer = context.createBuffer(1, Math.ceil(rate * 0.03), rate);
   const samples = buffer.getChannelData(0);
+  // One-pole low-pass at 2.5 kHz, to take the hiss out of the noise
+  const smoothing = 1 - Math.exp((-2 * Math.PI * 2500) / rate);
+  let noise = 0;
+  let peak = 0;
   for (let i = 0; i < samples.length; i++) {
     const t = i / rate;
-    const snap = (Math.random() * 2 - 1) * Math.exp(-t / 0.0015);
-    const knock = Math.sin(2 * Math.PI * 900 * t) * Math.exp(-t / 0.003);
-    samples[i] = 0.6 * snap + 0.4 * knock;
+    noise += smoothing * (Math.random() * 2 - 1 - noise);
+    const snap = noise * Math.exp(-t / 0.0015);
+    const knock = Math.sin(2 * Math.PI * 500 * t) * Math.exp(-t / 0.004);
+    const sample = snap + 0.5 * knock;
+    samples[i] = sample;
+    peak = Math.max(peak, Math.abs(sample));
   }
+  // Same loudness every time, regardless of the random noise
+  for (let i = 0; i < samples.length; i++) samples[i]! *= 0.9 / peak;
   return buffer;
 }
 
