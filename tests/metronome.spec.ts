@@ -14,8 +14,8 @@ test.beforeEach(async ({ page }) => {
   // Record the audio-clock time of every scheduled click
   await page.addInitScript(() => {
     window.clicks = [];
-    const start = OscillatorNode.prototype.start;
-    OscillatorNode.prototype.start = function (when = 0) {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when = 0) {
       window.clicks.push(when);
       start.call(this, when);
     };

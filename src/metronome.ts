@@ -11,6 +11,20 @@ const LOOKAHEAD_S = 0.1;
 // so schedule further ahead when the page is hidden.
 const HIDDEN_LOOKAHEAD_S = 1.5;
 
+/** A sharp burst of noise with a short woody resonance, like a mechanical metronome */
+function createClick(context: AudioContext): AudioBuffer {
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(rate * 0.03), rate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const snap = (Math.random() * 2 - 1) * Math.exp(-t / 0.001);
+    const knock = Math.sin(2 * Math.PI * 2200 * t) * Math.exp(-t / 0.004);
+    samples[i] = 0.5 * snap + 0.5 * knock;
+  }
+  return buffer;
+}
+
 /**
  * JS timers are too imprecise to play clicks directly. Instead a coarse timer
  * schedules upcoming clicks ahead of time on the sample-accurate audio clock.
@@ -19,6 +33,7 @@ export class Metronome {
   bpm = 120;
   private context: AudioContext | undefined;
   private timer: number | undefined;
+  private sound: AudioBuffer | undefined;
   private nextBeat = 0;
   /** Times of scheduled beats that have not yet been reported by takeBeat() */
   private pending: number[] = [];
@@ -71,13 +86,9 @@ export class Metronome {
   }
 
   private click(context: AudioContext, time: number): void {
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.frequency.value = 1000;
-    gain.gain.setValueAtTime(0.8, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start(time);
-    oscillator.stop(time + 0.05);
+    const source = context.createBufferSource();
+    source.buffer = this.sound ??= createClick(context);
+    source.connect(context.destination);
+    source.start(time);
   }
 }
