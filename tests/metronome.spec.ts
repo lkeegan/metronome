@@ -13,7 +13,9 @@ declare global {
 const bpm = (page: Page) => page.getByRole("spinbutton", { name: "BPM" });
 const slider = (page: Page) => page.getByRole("slider", { name: "Tempo" });
 const beatsPerBar = (page: Page) =>
-  page.getByRole("combobox", { name: "Beats per bar" });
+  page.getByRole("group", { name: "Beats per bar" }).getByRole("radio");
+const beatsOption = (page: Page, beats: number) =>
+  page.getByRole("radio", { name: String(beats), exact: true });
 const clickCount = (page: Page) => page.evaluate(() => window.clicks.length);
 
 test.beforeEach(async ({ page }) => {
@@ -101,11 +103,20 @@ test("stops and restarts", async ({ page }) => {
   await expect.poll(() => clickCount(page)).toBeGreaterThan(stopped + 2);
 });
 
+test("one of 2 to 6 beats per bar is selected at a time", async ({ page }) => {
+  await expect(beatsPerBar(page)).toHaveCount(5);
+  await expect(beatsOption(page, 4)).toBeChecked();
+  for (const beats of [2, 3, 4, 5, 6]) {
+    await beatsOption(page, beats).click();
+    await expect(beatsOption(page, beats)).toBeChecked();
+    await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+  }
+});
+
 test("first beat of each bar has its own sound, color and number", async ({
   page,
 }) => {
-  await expect(beatsPerBar(page)).toHaveValue("4");
-  await beatsPerBar(page).selectOption("3");
+  await beatsOption(page, 3).click();
   await slider(page).fill("300");
   await page.evaluate(() => {
     window.beats = [];
@@ -142,7 +153,7 @@ test("beats per bar can be changed while running", async ({ page }) => {
   await slider(page).fill("300");
   await page.getByRole("button", { name: "Start" }).click();
   await expect.poll(() => clickCount(page)).toBeGreaterThan(2);
-  await beatsPerBar(page).selectOption("2");
+  await beatsOption(page, 2).click();
   await page.evaluate(() => (window.sounds = []));
   await expect
     .poll(() => page.evaluate(() => window.sounds.length))

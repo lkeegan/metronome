@@ -20,10 +20,10 @@
         <button id="increase" type="button" aria-label="Increase tempo">+</button>
       </div>
       <input id="slider" type="range" step="1" aria-label="Tempo" />
-      <label class="bar">
-        Beats per bar
-        <select id="beats-per-bar"></select>
-      </label>
+      <fieldset>
+        <legend>Beats per bar</legend>
+        <div id="beats-per-bar"></div>
+      </fieldset>
       <button id="toggle" type="button">Start</button>
     </main>
     <script type="module" src="/src/main.ts"></script>

@@ -1,11 +1,5 @@
 import "./style.css";
-import {
-  clampBpm,
-  MAX_BEATS_PER_BAR,
-  MAX_BPM,
-  Metronome,
-  MIN_BPM,
-} from "./metronome";
+import { clampBpm, MAX_BPM, Metronome, MIN_BPM } from "./metronome";
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -15,7 +9,7 @@ function element<T extends HTMLElement>(id: string): T {
 
 const bpmInput = element<HTMLInputElement>("bpm");
 const slider = element<HTMLInputElement>("slider");
-const beatsPerBar = element<HTMLSelectElement>("beats-per-bar");
+const beatsPerBar = element("beats-per-bar");
 const toggle = element<HTMLButtonElement>("toggle");
 const pulse = element("pulse");
 const metronome = new Metronome();
@@ -25,10 +19,16 @@ for (const input of [bpmInput, slider]) {
   input.max = String(MAX_BPM);
 }
 
-for (let beats = 1; beats <= MAX_BEATS_PER_BAR; beats++) {
-  beatsPerBar.add(new Option(String(beats)));
+for (const beats of [2, 3, 4, 5, 6]) {
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = "beats-per-bar";
+  radio.checked = beats === metronome.beatsPerBar;
+  radio.addEventListener("change", () => (metronome.beatsPerBar = beats));
+  const label = document.createElement("label");
+  label.append(radio, String(beats));
+  beatsPerBar.append(label);
 }
-beatsPerBar.value = String(metronome.beatsPerBar);
 
 function setBpm(bpm: number): void {
   metronome.bpm = clampBpm(bpm);
@@ -57,10 +57,6 @@ bpmInput.addEventListener("change", () => {
 });
 element("decrease").addEventListener("click", () => setBpm(metronome.bpm - 1));
 element("increase").addEventListener("click", () => setBpm(metronome.bpm + 1));
-
-beatsPerBar.addEventListener("change", () => {
-  metronome.beatsPerBar = Number(beatsPerBar.value);
-});
 
 toggle.addEventListener("click", () => {
   if (metronome.running) {
