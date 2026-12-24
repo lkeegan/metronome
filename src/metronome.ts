@@ -1,0 +1,83 @@
+export const MIN_BPM = 30;
+export const MAX_BPM = 300;
+
+export function clampBpm(bpm: number): number {
+  return Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(bpm)));
+}
+
+const TICK_MS = 25;
+const LOOKAHEAD_S = 0.1;
+// Browsers throttle timers in background tabs to about one per second,
+// so schedule further ahead when the page is hidden.
+const HIDDEN_LOOKAHEAD_S = 1.5;
+
+/**
+ * JS timers are too imprecise to play clicks directly. Instead a coarse timer
+ * schedules upcoming clicks ahead of time on the sample-accurate audio clock.
+ */
+export class Metronome {
+  bpm = 120;
+  private context: AudioContext | undefined;
+  private timer: number | undefined;
+  private nextBeat = 0;
+  /** Times of scheduled beats that have not yet been reported by takeBeat() */
+  private pending: number[] = [];
+
+  constructor() {
+    document.addEventListener("visibilitychange", () => this.schedule());
+  }
+
+  get running(): boolean {
+    return this.context !== undefined;
+  }
+
+  start(): void {
+    if (this.context) return;
+    this.context = new AudioContext();
+    void this.context.resume();
+    this.nextBeat = this.context.currentTime + 0.05;
+    this.timer = window.setInterval(() => this.schedule(), TICK_MS);
+    this.schedule();
+  }
+
+  stop(): void {
+    window.clearInterval(this.timer);
+    // Closing the context also silences any clicks already scheduled
+    void this.context?.close();
+    this.context = undefined;
+    this.pending = [];
+  }
+
+  /** Returns true if a beat has sounded since the last call. */
+  takeBeat(): boolean {
+    const now = this.context?.currentTime ?? 0;
+    const remaining = this.pending.filter((time) => time > now);
+    const beat = remaining.length < this.pending.length;
+    this.pending = remaining;
+    return beat;
+  }
+
+  private schedule(): void {
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    // After a long stall (e.g. device sleep) skip missed beats
+    if (this.nextBeat < now) this.nextBeat = now;
+    const horizon = now + (document.hidden ? HIDDEN_LOOKAHEAD_S : LOOKAHEAD_S);
+    while (this.nextBeat < horizon) {
+      this.click(this.context, this.nextBeat);
+      this.pending.push(this.nextBeat);
+      this.nextBeat += 60 / this.bpm;
+    }
+  }
+
+  private click(context: AudioContext, time: number): void {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.frequency.value = 1000;
+    gain.gain.setValueAtTime(0.8, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(time);
+    oscillator.stop(time + 0.05);
+  }
+}

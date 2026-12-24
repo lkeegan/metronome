@@ -1,0 +1,59 @@
+import "./style.css";
+import { clampBpm, MAX_BPM, Metronome, MIN_BPM } from "./metronome";
+
+function element<T extends HTMLElement>(id: string): T {
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`Missing element #${id}`);
+  return found as T;
+}
+
+const bpmInput = element<HTMLInputElement>("bpm");
+const slider = element<HTMLInputElement>("slider");
+const toggle = element<HTMLButtonElement>("toggle");
+const pulse = element("pulse");
+const metronome = new Metronome();
+
+for (const input of [bpmInput, slider]) {
+  input.min = String(MIN_BPM);
+  input.max = String(MAX_BPM);
+}
+
+function setBpm(bpm: number): void {
+  metronome.bpm = clampBpm(bpm);
+  bpmInput.value = slider.value = String(metronome.bpm);
+}
+
+function animate(): void {
+  if (!metronome.running) return;
+  if (metronome.takeBeat()) {
+    pulse.animate(
+      [
+        { transform: "scale(1)", opacity: 1 },
+        { transform: "scale(0.7)", opacity: 0.25 },
+      ],
+      { duration: 180, easing: "ease-out" },
+    );
+  }
+  requestAnimationFrame(animate);
+}
+
+slider.addEventListener("input", () => setBpm(slider.valueAsNumber));
+// "change" rather than "input", to avoid clamping a half-typed number
+bpmInput.addEventListener("change", () => {
+  const value = bpmInput.valueAsNumber;
+  setBpm(Number.isNaN(value) ? metronome.bpm : value);
+});
+element("decrease").addEventListener("click", () => setBpm(metronome.bpm - 1));
+element("increase").addEventListener("click", () => setBpm(metronome.bpm + 1));
+
+toggle.addEventListener("click", () => {
+  if (metronome.running) {
+    metronome.stop();
+  } else {
+    metronome.start();
+    requestAnimationFrame(animate);
+  }
+  toggle.textContent = metronome.running ? "Stop" : "Start";
+});
+
+setBpm(metronome.bpm);

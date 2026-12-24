@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A simple online metronome" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Metronome</title>
+  </head>
+  <body>
+    <main>
+      <h1>Metronome</h1>
+      <div id="pulse" aria-hidden="true"></div>
+      <div class="tempo">
+        <button id="decrease" type="button" aria-label="Decrease tempo">−</button>
+        <label>
+          <input id="bpm" type="number" inputmode="numeric" step="1" />
+          <span>BPM</span>
+        </label>
+        <button id="increase" type="button" aria-label="Increase tempo">+</button>
+      </div>
+      <input id="slider" type="range" step="1" aria-label="Tempo" />
+      <button id="toggle" type="button">Start</button>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

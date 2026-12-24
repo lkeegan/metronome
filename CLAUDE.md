@@ -1,0 +1,2 @@
+- Commit and push every change directly to `main`; this deploys it to GitHub Pages.
+- Run `npm test` before committing (it also type-checks and builds).
