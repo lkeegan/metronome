@@ -6,8 +6,7 @@
   --line: #93b4c9;
   --accent: #1e3a5f;
   --first-beat: #c2410c;
-  --number: #b91c1c;
-  --number-on-accent: #ff7a7a;
+  --number: #a50f2d;
   font-family: system-ui, sans-serif;
   background: var(--bg);
   color: var(--fg);
@@ -45,7 +44,7 @@ h1 {
   place-items: center;
   border-radius: 50%;
   background: var(--accent);
-  color: var(--number-on-accent);
+  color: #fff;
   font-size: 3rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -58,8 +57,6 @@ h1 {
 
 #pulse.first {
   background: var(--first-beat);
-  /* Red would be unreadable on orange */
-  color: #fff;
 }
 
 .tempo {
@@ -147,7 +144,7 @@ legend {
 #beats-per-bar label:has(:checked) {
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--number-on-accent);
+  color: #fff;
 }
 
 #beats-per-bar label:has(:focus-visible) {
