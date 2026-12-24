@@ -24,7 +24,7 @@ function createClick(context: AudioContext): AudioBuffer {
     const t = i / rate;
     noise += smoothing * (Math.random() * 2 - 1 - noise);
     const snap = noise * Math.exp(-t / 0.0015);
-    const knock = Math.sin(2 * Math.PI * 500 * t) * Math.exp(-t / 0.004);
+    const knock = Math.sin(2 * Math.PI * 600 * t) * Math.exp(-t / 0.004);
     const sample = snap + 0.5 * knock;
     samples[i] = sample;
     peak = Math.max(peak, Math.abs(sample));
